@@ -1,0 +1,17 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+
+# Your lead lists and results. This repository is public: keep real
+# business data out of it. Put your CSV files in my-data/ (ignored).
+my-data/
+*-leads-*.csv
+*-summary-*.txt
+
+# macOS
+.DS_Store
