@@ -33,3 +33,11 @@ def no_real_network(monkeypatch):
 @pytest.fixture
 def fixtures_dir():
     return FIXTURES
+
+
+@pytest.fixture
+def dns():
+    """Saved fake DNS answers (tests/fixtures/dns/*.json)."""
+    from leadfinder.fixtures import FixtureResolver
+
+    return FixtureResolver.from_dir(FIXTURES / "dns")

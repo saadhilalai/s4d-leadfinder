@@ -1,0 +1,321 @@
+{
+  "// note": "One made-up domain per email rule and edge case. All use the reserved .test ending.",
+  "// 1": "Everything set up: SPF valid, DMARC reject, DKIM key at 'google'.",
+  "allgood.test": {
+    "MX": [
+      [1, "smtp.google.com"]
+    ],
+    "TXT": ["v=spf1 include:_spf.google.com ~all", "google-site-verification=abc123"]
+  },
+  "_dmarc.allgood.test": {
+    "TXT": ["v=DMARC1; p=reject; rua=mailto:dmarc@allgood.test"]
+  },
+  "google._domainkey.allgood.test": {
+    "TXT": ["v=DKIM1; k=rsa; p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDReP9LtqTy8jzpmWP6uPlf9TAppePsDNWCKNeCto2oSaOxaRbjLsWzN9xjw8VrZ5oZ5Zf8ydc5JmSBPebF6ChJRuW2zZsDiuayh/8mzgMSISoL3b9gSyl7F3lL0DgSFnQoBXvHJ728xoZKXZUttdwYhNK6V84L8isBots9WiLF+wIDAQAB"]
+  },
+  "// 2": "No DMARC record at all.",
+  "nodmarc.test": {
+    "MX": [
+      [1, "smtp.google.com"]
+    ],
+    "TXT": ["v=spf1 include:_spf.google.com ~all"]
+  },
+  "// 3": "DMARC p=none: watching only.",
+  "watching.test": {
+    "MX": [
+      [1, "smtp.google.com"]
+    ],
+    "TXT": ["v=spf1 include:_spf.google.com ~all"]
+  },
+  "_dmarc.watching.test": {
+    "TXT": ["v=DMARC1; p=none; rua=mailto:reports@watching.test"]
+  },
+  "// 4": "DMARC quarantine but pct=0: watching only.",
+  "pctzero.test": {
+    "MX": [
+      [1, "smtp.google.com"]
+    ],
+    "TXT": ["v=spf1 include:_spf.google.com ~all"]
+  },
+  "_dmarc.pctzero.test": {
+    "TXT": ["v=DMARC1; p=quarantine; pct=0; rua=mailto:reports@pctzero.test"]
+  },
+  "// 5": "DMARC reject for half the mail: on.",
+  "pctpartial.test": {
+    "MX": [
+      [1, "smtp.google.com"]
+    ],
+    "TXT": ["v=spf1 include:_spf.google.com ~all"]
+  },
+  "_dmarc.pctpartial.test": {
+    "TXT": ["v=DMARC1; p=reject; pct=50"]
+  },
+  "// 6": "DMARC quarantine: on.",
+  "quarantine.test": {
+    "MX": [
+      [1, "smtp.google.com"]
+    ],
+    "TXT": ["v=spf1 include:_spf.google.com ~all"]
+  },
+  "_dmarc.quarantine.test": {
+    "TXT": ["v=DMARC1; p=quarantine"]
+  },
+  "// 7": "SPF typo: 'inlcude:'.",
+  "spftypo.test": {
+    "MX": [
+      [1, "smtp.google.com"]
+    ],
+    "TXT": ["v=spf1 inlcude:_spf.google.com ~all"]
+  },
+  "// 8": "Two SPF records: broken.",
+  "twospf.test": {
+    "MX": [
+      [1, "smtp.google.com"]
+    ],
+    "TXT": ["v=spf1 include:_spf.google.com ~all", "v=spf1 include:spf.protection.outlook.com -all"]
+  },
+  "// 9": "No SPF record, no DMARC record.",
+  "nospf.test": {
+    "MX": [
+      [1, "smtp.google.com"]
+    ],
+    "TXT": ["google-site-verification=xyz789"]
+  },
+  "// 10": "Null MX: the domain says it takes no email.",
+  "nullmx.test": {
+    "MX": [
+      [0, "."]
+    ],
+    "TXT": ["v=spf1 -all"]
+  },
+  "_dmarc.nullmx.test": {
+    "TXT": ["v=DMARC1; p=reject"]
+  },
+  "// 11": "A null MX listed next to a real mail server: the null one is ignored.",
+  "mixednullmx.test": {
+    "MX": [
+      [0, "."],
+      [10, "mx1.mixednullmx.test"]
+    ],
+    "TXT": ["v=spf1 mx -all"]
+  },
+  "// 12": "No MX records at all (the domain only has a website).",
+  "nomx.test": {
+    "TXT": ["v=spf1 -all"]
+  },
+  "// 13": "DKIM records with an empty p= (key switched off): not found.",
+  "emptydkim.test": {
+    "MX": [
+      [0, "emptydkim-test.mail.protection.outlook.com"]
+    ],
+    "TXT": ["v=spf1 include:spf.protection.outlook.com -all"]
+  },
+  "_dmarc.emptydkim.test": {
+    "TXT": ["v=DMARC1; p=reject"]
+  },
+  "selector1._domainkey.emptydkim.test": {
+    "TXT": ["v=DKIM1; k=rsa; p="]
+  },
+  "selector2._domainkey.emptydkim.test": {
+    "TXT": ["v=DKIM1; p= "]
+  },
+  "// 14": "DKIM p= holds junk, not a key: not found.",
+  "garbagedkim.test": {
+    "MX": [
+      [1, "smtp.google.com"]
+    ],
+    "TXT": ["v=spf1 include:_spf.google.com ~all"]
+  },
+  "default._domainkey.garbagedkim.test": {
+    "TXT": ["v=DKIM1; k=rsa; p=abc"]
+  },
+  "mail._domainkey.garbagedkim.test": {
+    "TXT": ["v=DKIM1; k=rsa; p=YOUR_PUBLIC_KEY_HERE"]
+  },
+  "// 15": "An Ed25519 DKIM key (32 bytes) at selector s1: found.",
+  "ed25519dkim.test": {
+    "MX": [
+      [1, "smtp.google.com"]
+    ],
+    "TXT": ["v=spf1 include:_spf.google.com ~all"]
+  },
+  "s1._domainkey.ed25519dkim.test": {
+    "TXT": ["v=DKIM1; k=ed25519; p=hccHOUvoSd0lsXhBxrpsLgsPbWBANc3WkHU9dQ/RfYg="]
+  },
+  "// 16": "Long records published in pieces: SPF and a 2048-bit DKIM key.",
+  "splittxt.test": {
+    "MX": [
+      [1, "smtp.google.com"]
+    ],
+    "TXT": [
+      ["v=spf1 include:_spf.google.com ", "include:spf.protection.outlook.com ~all"]
+    ]
+  },
+  "_dmarc.splittxt.test": {
+    "TXT": ["v=DMARC1; p=reject"]
+  },
+  "google._domainkey.splittxt.test": {
+    "TXT": [
+      ["v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEApT8zWhZuHNCFsT+ZeZzP0HNgHG2iCHzgDKmAy1yX6s82pyVYWAfB98hPcyhlAegtA2UNL3rHoMBLNoO/KOdaoys62gPpDxl8Cv+4T6I4is7SER05lWFdBQFfVmj8OhYDclL6qPIC2p7ivWW6j+2HUJWDk9vq+5LLuqfUivY6Rsec23sSYxZ/3pBIAd", "FOeUvNQ4/6PYEIJm0DX6A0Zvh14V7voZKiaaSoLlaE2ovQk2BSjCgWuoG9WXDFtD30B4yF+5LEoUmz1ntmmuF3EaVQRLLbT6gyAXfBaFl2HXuWa7QZyOdye6gyzuwnOBQz63fzHURubocjvRFTiWkUdWnzrQIDAQAB"]
+    ]
+  },
+  "// 17": "SPF needs 11 DNS lookups (limit is 10): broken.",
+  "toomany.test": {
+    "MX": [
+      [1, "smtp.google.com"]
+    ],
+    "TXT": ["v=spf1 a mx include:_spf.google.com include:spf.protection.outlook.com include:servers.mcsv.net include:sendgrid.net include:secureserver.net ~all"]
+  },
+  "// 18": "SPF includes a domain that has no SPF record: broken.",
+  "includemissing.test": {
+    "MX": [
+      [1, "smtp.google.com"]
+    ],
+    "TXT": ["v=spf1 include:_spf.google.com include:spf.oldprovider.test ~all"]
+  },
+  "// 19": "SPF includes a domain whose own SPF record has a typo: broken.",
+  "includebroken.test": {
+    "MX": [
+      [1, "smtp.google.com"]
+    ],
+    "TXT": ["v=spf1 include:spf.typoprovider.test ~all"]
+  },
+  "spf.typoprovider.test": {
+    "TXT": ["v=spf1 ip4:192.0.2.0/24 incldue:other.test -all"]
+  },
+  "// 20": "SPF '+all' approves every server: valid but wide open.",
+  "plusall.test": {
+    "MX": [
+      [1, "smtp.google.com"]
+    ],
+    "TXT": ["v=spf1 +all"]
+  },
+  "_dmarc.plusall.test": {
+    "TXT": ["v=DMARC1; p=reject"]
+  },
+  "// 21": "Every lookup fails (server failure / timeout).",
+  "dnsfail.test": "SERVFAIL",
+  "_dmarc.dnsfail.test": "TIMEOUT",
+  "// 22": "The domain does not exist.",
+  "gone.test": "NXDOMAIN",
+  "// 23": "DMARC record missing the ';' after v=DMARC1: inboxes ignore it.",
+  "dmarcnosemi.test": {
+    "MX": [
+      [1, "smtp.google.com"]
+    ],
+    "TXT": ["v=spf1 include:_spf.google.com ~all"]
+  },
+  "_dmarc.dmarcnosemi.test": {
+    "TXT": ["v=DMARC1 p=reject"]
+  },
+  "// 24": "Two DMARC records: inboxes ignore both.",
+  "twodmarc.test": {
+    "MX": [
+      [1, "smtp.google.com"]
+    ],
+    "TXT": ["v=spf1 include:_spf.google.com ~all"]
+  },
+  "_dmarc.twodmarc.test": {
+    "TXT": ["v=DMARC1; p=reject", "v=DMARC1; p=none"]
+  },
+  "// 25": "DMARC without p= but with a report address: treated as watching only (RFC 7489 6.6.3).",
+  "dmarcrua.test": {
+    "MX": [
+      [1, "smtp.google.com"]
+    ],
+    "TXT": ["v=spf1 include:_spf.google.com ~all"]
+  },
+  "_dmarc.dmarcrua.test": {
+    "TXT": ["v=DMARC1; rua=mailto:reports@dmarcrua.test"]
+  },
+  "// 26": "DMARC with an invalid p= and no report address: ignored.",
+  "dmarcbadp.test": {
+    "MX": [
+      [1, "smtp.google.com"]
+    ],
+    "TXT": ["v=spf1 include:_spf.google.com ~all"]
+  },
+  "_dmarc.dmarcbadp.test": {
+    "TXT": ["v=DMARC1; p=rejected"]
+  },
+  "// 27": "DMARC written in lower case: accepted, with a warning.",
+  "lowercasedmarc.test": {
+    "MX": [
+      [1, "smtp.google.com"]
+    ],
+    "TXT": ["v=spf1 include:_spf.google.com ~all"]
+  },
+  "_dmarc.lowercasedmarc.test": {
+    "TXT": ["v=dmarc1; p=reject"]
+  },
+  "// 28": "SPF that hands over to another record with redirect=.",
+  "redirectspf.test": {
+    "MX": [
+      [1, "smtp.google.com"]
+    ],
+    "TXT": ["v=spf1 redirect=_spf.redirectspf.test"]
+  },
+  "_spf.redirectspf.test": {
+    "TXT": ["v=spf1 include:_spf.google.com -all"]
+  },
+  "// 29": "SPF include loop.",
+  "spfloop.test": {
+    "MX": [
+      [1, "smtp.google.com"]
+    ],
+    "TXT": ["v=spf1 include:loop2.spfloop.test -all"]
+  },
+  "loop2.spfloop.test": {
+    "TXT": ["v=spf1 include:spfloop.test -all"]
+  },
+  "// 30": "SPF with an impossible IP address.",
+  "badip.test": {
+    "MX": [
+      [1, "smtp.google.com"]
+    ],
+    "TXT": ["v=spf1 ip4:300.1.2.3 -all"]
+  },
+  "// 31": "SPF typo 'ipv4:' instead of 'ip4:'.",
+  "ipv4typo.test": {
+    "MX": [
+      [1, "smtp.google.com"]
+    ],
+    "TXT": ["v=spf1 ipv4:192.0.2.10 -all"]
+  },
+  "// 32": "An SPF record wrapped in stray quote marks: inboxes ignore it.",
+  "nearspf.test": {
+    "MX": [
+      [1, "smtp.google.com"]
+    ],
+    "TXT": ["\"v=spf1 include:_spf.google.com ~all\""]
+  },
+  "// 33": "Microsoft 365 with a working DKIM key at selector1.",
+  "ms365.test": {
+    "MX": [
+      [0, "ms365-test.mail.protection.outlook.com"]
+    ],
+    "TXT": ["v=spf1 include:spf.protection.outlook.com -all", "MS=ms12345678"]
+  },
+  "_dmarc.ms365.test": {
+    "TXT": ["v=DMARC1; p=quarantine; pct=100; rua=mailto:dmarc@ms365.test"]
+  },
+  "selector1._domainkey.ms365.test": {
+    "TXT": ["v=DKIM1; k=rsa; p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDReP9LtqTy8jzpmWP6uPlf9TAppePsDNWCKNeCto2oSaOxaRbjLsWzN9xjw8VrZ5oZ5Zf8ydc5JmSBPebF6ChJRuW2zZsDiuayh/8mzgMSISoL3b9gSyl7F3lL0DgSFnQoBXvHJ728xoZKXZUttdwYhNK6V84L8isBots9WiLF+wIDAQAB"]
+  },
+  "// 34": "SPF using a macro (exists:%{i}...), which can't be followed ahead of time.",
+  "macro.test": {
+    "MX": [
+      [1, "smtp.google.com"]
+    ],
+    "TXT": [
+      "v=spf1 exists:%{i}._spf.macro.test include:_spf.google.com -all"
+    ]
+  },
+  "// 35": "redirect= given twice: broken.",
+  "dupredirect.test": {
+    "MX": [
+      [1, "smtp.google.com"]
+    ],
+    "TXT": ["v=spf1 redirect=_spf.google.com redirect=spf.protection.outlook.com"]
+  }
+}
