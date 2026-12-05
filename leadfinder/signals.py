@@ -399,14 +399,14 @@ def find_chat_widget(pages: Sequence[Page]) -> Signal:
 # What the business says: 24/7, after hours, emergencies, answering
 # --------------------------------------------------------------------------
 
-_ALWAYS_OPEN_RE = re.compile(
+ALWAYS_OPEN_RE = re.compile(
     r"(?<![\d./])24\s?(?:/|-|x)\s?7(?![\d])"
-    r"|\b24\s?(?:hours?|hrs?)\s+(?:a|per)\s+day\b"
+    r"|\b24\s?(?:hours?|hrs?)\s+(?:a|per)\s+day\b(?:,?\s+7\s+days\b)?"
     r"|\b24\s?(?:hours?|hrs?),?\s+7\s+days\b"
     r"|\b24[\s-]?(?:hour|hr)\s+(?:emergency|emergencies|service|services|availability|repairs?|"
     r"dispatch|support|plumb\w*|electric\w*|hvac|ac|a/c|heating|cooling|towing|lockout|locksmith\w*|"
     r"roof\w*|water|restoration|answering|live)\b"
-    r"|\b(?:open|available|here|on call)\s+24\s?(?:hours?|hrs?)\b"
+    r"|\b(?:open|available|here|on call)\s+24\s?(?:hours?|hrs?)\b(?:,?\s+(?:a\s+day,?\s+)?7\s+days\b)?"
     r"|\b(?:a)?round[\s-]the[\s-]clock\b"
     r"|\bday\s+or\s+night\b"  # not "Day & Night": that's an HVAC brand
     r"|\bafter[\s-]?hours\b"
@@ -449,14 +449,20 @@ def _is_phone_availability(clause: str) -> bool:
 def _claim_signal(pages: Sequence[Page], found: Optional[Tuple[Page, str]], what: str) -> Signal:
     if found:
         page, snippet = found
-        return Signal(True, 'says "%s" on %s' % (snippet, where(page)))
+        return Signal(True, 'says "%s" on %s' % (snippet, where(page)), quote=snippet)
     if pages and all(is_thin(page) for page in pages):
         return Signal(None, "couldn't tell: the site needs JavaScript to show its content")
     return Signal(False, "no %s on %s" % (what, _pages_phrase(pages)))
 
 
+def always_open_words(text: str) -> str:
+    """The words of a 24/7 or after-hours claim in a quote ('' if none)."""
+    match = ALWAYS_OPEN_RE.search(text or "")
+    return match.group(0) if match else ""
+
+
 def find_after_hours(pages: Sequence[Page]) -> Signal:
-    return _claim_signal(pages, _claim(pages, _ALWAYS_OPEN_RE, _is_phone_availability), "24/7 or after-hours claim")
+    return _claim_signal(pages, _claim(pages, ALWAYS_OPEN_RE, _is_phone_availability), "24/7 or after-hours claim")
 
 
 def find_emergency_service(pages: Sequence[Page]) -> Signal:

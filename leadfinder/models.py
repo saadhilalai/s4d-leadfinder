@@ -168,6 +168,7 @@ class Signal:
 
     value: Optional[bool] = None
     detail: str = ""
+    quote: str = ""  # the business's own words, for claims such as "24/7 service"
 
 
 @dataclass

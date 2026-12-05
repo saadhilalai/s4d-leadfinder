@@ -243,7 +243,7 @@ def _parse_term(text: str, parsed: ParsedSpf) -> None:
         elif name not in EXTENSION_MODIFIERS:
             suggestion = _suggest(name, cutoff=0.75)
             if suggestion:
-                parsed.errors.append("'%s' is not valid - a typo of '%s'?" % (text, suggestion))
+                parsed.errors.append("'%s' is not valid (probably a typo of '%s')." % (text, suggestion))
                 parsed.typo = True
                 return
             if _scan_macro_string(value) is None:
@@ -263,7 +263,7 @@ def _parse_term(text: str, parsed: ParsedSpf) -> None:
         if suggestion in ("ip4", "ip6"):  # "ip:" or "ipv4:" - judge by the address
             suggestion = "ip6" if ":" in rest[1:] else "ip4"
         if suggestion:
-            parsed.errors.append("'%s' is not valid - a typo of '%s'?" % (text, suggestion))
+            parsed.errors.append("'%s' is not valid (probably a typo of '%s')." % (text, suggestion))
             parsed.typo = True
         else:
             parsed.errors.append("'%s' is not a valid entry." % text)
