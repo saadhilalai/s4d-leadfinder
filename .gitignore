@@ -9,7 +9,8 @@ dist/
 
 # Your lead lists and results. This repository is public: keep real
 # business data out of it. Put your CSV files in my-data/ (ignored).
-my-data/
+my-data/*
+!my-data/README.md
 *-leads-*.csv
 *-summary-*.txt
 *-summary.txt

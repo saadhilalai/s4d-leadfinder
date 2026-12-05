@@ -291,3 +291,16 @@ def test_start_scripts_are_valid(script):
     path = REPO_DIR / script
     assert os.access(path, os.X_OK), "%s must be executable" % script
     assert subprocess.run(["bash", "-n", str(path)]).returncode == 0
+
+
+def test_every_command_in_the_guides_is_valid():
+    found = 0
+    for guide in ("RUN.md", "README.md", "my-data/README.md"):
+        text = (REPO_DIR / guide).read_text(encoding="utf-8")
+        for match in re.finditer(r"\./leadfinder\.sh((?: [^\s`#]+)*)", text):
+            args = match.group(1).split()
+            if "--help" in args:
+                continue
+            cli.build_parser().parse_args(args)  # an unknown option would stop here
+            found += 1
+    assert found >= 10
