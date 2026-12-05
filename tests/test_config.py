@@ -56,6 +56,33 @@ def test_columns_come_out_in_the_order_written_with_their_titles(tmp_path):
     ]
 
 
+def test_curly_quotes_from_textedit_are_fine(tmp_path):
+    # TextEdit on a Mac often turns " into curly quotes while you type.
+    path = write(tmp_path, '[columns]\n\u201cCompany\u201d = \u201cname\u201d\n"Joe\u2019s Notes" = "notes"\n')
+    assert load_settings(path).columns == [("Company", "name"), ("Joe\u2019s Notes", "notes")]
+
+
+def test_a_byte_order_mark_is_fine(tmp_path):
+    path = tmp_path / "leadfinder.toml"
+    path.write_bytes(b'\xef\xbb\xbf[columns]\n"Company" = "name"\n')
+    assert load_settings(path).columns == [("Company", "name")]
+
+
+@pytest.mark.parametrize(
+    "content, message",
+    [
+        (b"\xff\xfe[\x00c\x00", "isn't plain text"),
+        (b"{\\rtf1\\ansi\\ansicpg1252 [columns]\\\n}", "Format > Make Plain Text"),
+    ],
+)
+def test_a_file_that_is_not_plain_text_is_explained(tmp_path, content, message):
+    path = tmp_path / "leadfinder.toml"
+    path.write_bytes(content)
+    with pytest.raises(ConfigError) as error:
+        load_settings(path)
+    assert message in str(error.value)
+
+
 def test_only_the_parts_given_change(tmp_path):
     path = write(tmp_path, '''
         [checks]

@@ -220,12 +220,29 @@ def load_settings(path: Optional[Union[str, Path]]) -> Settings:
         return Settings()
     path = Path(path)
     try:
-        with open(path, "rb") as handle:
-            data = tomllib.load(handle)
+        text = path.read_bytes().decode("utf-8-sig")
+    except OSError as exc:
+        raise ConfigError("Can't read the settings file %s: %s" % (path, exc.strerror or exc)) from None
+    except UnicodeDecodeError:
+        raise ConfigError("%s isn't plain text. Save it as plain text (UTF-8) and try again." % path.name) from None
+    if text.lstrip().startswith("{\\rtf"):
+        raise ConfigError(
+            "%s was saved as formatted (rich) text. In TextEdit choose Format > Make Plain Text, "
+            "save it and try again." % path.name
+        )
+    try:
+        data = tomllib.loads(straighten_quotes(text))
     except tomllib.TOMLDecodeError as exc:
         raise ConfigError(
             "%s has a typing mistake: %s. Check the quotes and the = sign on that line." % (path.name, exc)
         ) from None
-    except OSError as exc:
-        raise ConfigError("Can't read the settings file %s: %s" % (path, exc.strerror or exc)) from None
     return settings_from_dict(data, source=path.name)
+
+
+def straighten_quotes(text: str) -> str:
+    """Turn curly double quotes back into straight ones.
+
+    Text editors such as TextEdit on a Mac often change " into “ or ”
+    while you type, which would otherwise break the settings file.
+    """
+    return text.replace("\u201c", '"').replace("\u201d", '"')
