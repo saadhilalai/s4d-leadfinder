@@ -1,0 +1,51 @@
+{
+  "// note": "Saved web pages for the made-up demo businesses in examples/sample-businesses.csv. None of these sites exist. An address not listed here answers 404 Not Found.",
+
+  "https://acmeplumbing.test/robots.txt": {"body": "User-agent: *\nDisallow: /wp-admin/\nAllow: /wp-admin/admin-ajax.php\n"},
+  "https://acmeplumbing.test/": {"file": "acmeplumbing/home.html"},
+  "https://acmeplumbing.test/contact/": {"file": "acmeplumbing/contact.html"},
+  "https://acmeplumbing.test/about-us/": {"file": "acmeplumbing/about.html"},
+
+  "https://www.bayoucomfort.test/": {"file": "bayoucomfort/home.html"},
+  "https://www.bayoucomfort.test/contact-us": {"file": "bayoucomfort/contact.html"},
+
+  "https://sparklecleanhtx.wixsite.com/robots.txt": {"body": "User-agent: *\nAllow: /\n"},
+  "https://sparklecleanhtx.wixsite.com/sparkle": {"file": "sparkleclean/home.html"},
+  "https://sparklecleanhtx.wixsite.com/sparkle/contact": {"file": "sparkleclean/contact.html"},
+
+  "https://closeddoorroofing.test/robots.txt": {"body": "User-agent: *\nDisallow: /\n"},
+  "https://closeddoorroofing.test/": {"body": "<html><body>Never read: robots.txt says no.</body></html>"},
+
+  "https://pickypest.test/robots.txt": {"body": "User-agent: *\nDisallow: /contact\n"},
+  "https://pickypest.test/": {"file": "pickypest/home.html"},
+  "https://pickypest.test/about": {"file": "pickypest/about.html"},
+  "https://pickypest.test/contact": {"body": "<html><body>Never read: robots.txt says no.</body></html>"},
+
+  "https://gulfcoastelectric.test/": {"file": "gulfcoastelectric/home.html"},
+  "https://gulfcoastelectric.test/contact": {"file": "gulfcoastelectric/contact.html"},
+  "https://gulfcoastelectric.test/about": {"file": "gulfcoastelectric/about.html"},
+
+  "https://ghostgaragedoors.test/robots.txt": {"error": "the site's address could not be found", "error_kind": "dns"},
+  "https://www.ghostgaragedoors.test/robots.txt": {"error": "the site's address could not be found", "error_kind": "dns"},
+
+  "https://quietlandscaping.test/": {"file": "quietlandscaping/home.html"},
+  "https://quietlandscaping.test/get-in-touch": {"file": "quietlandscaping/contact.html"},
+  "https://quietlandscaping.test/our-story": {"file": "quietlandscaping/about.html"},
+
+  "https://shieldlocksmith.test/": {"file": "shieldlocksmith/home.html"},
+
+  "https://brightsidepainting.test/": {"file": "brightsidepainting/home.html"},
+
+  "https://movedfencing.test/": {"status": 301, "headers": {"Location": "https://www.facebook.com/movedfencing"}},
+
+  "https://oldschoolauto.test/robots.txt": {"error": "the site's security certificate is not valid", "error_kind": "ssl"},
+  "https://www.oldschoolauto.test/robots.txt": {"error": "the site's security certificate is not valid", "error_kind": "ssl"},
+  "http://oldschoolauto.test/": {"file": "oldschoolauto/home.html", "headers": {"Content-Type": "text/html; charset=iso-8859-1"}},
+  "http://oldschoolauto.test/contact.html": {"file": "oldschoolauto/contact.html"},
+
+  "https://splitkeypools.test/": {"file": "splitkeypools/home.html"},
+  "https://splitkeypools.test/contact": {"file": "splitkeypools/contact.html"},
+
+  "https://nullmailhandyman.test/": {"file": "nullmailhandyman/home.html"},
+  "https://nullmailhandyman.test/contact": {"file": "nullmailhandyman/contact.html"}
+}

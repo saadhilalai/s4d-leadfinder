@@ -1,0 +1,212 @@
+{
+ "// note": "DNS answers for the made-up demo businesses in examples/sample-businesses.csv.",
+ "// acme": "SPF typo (inlcude) and no DMARC: broken SPF, no fake-email protection.",
+ "acmeplumbing.test": {
+  "MX": [
+   [
+    1,
+    "aspmx.l.google.com"
+   ],
+   [
+    5,
+    "alt1.aspmx.l.google.com"
+   ]
+  ],
+  "TXT": [
+   "v=spf1 inlcude:_spf.google.com ~all",
+   "google-site-verification=acme123"
+  ]
+ },
+ "google._domainkey.acmeplumbing.test": {
+  "TXT": [
+   "v=DKIM1; k=rsa; p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDReP9LtqTy8jzpmWP6uPlf9TAppePsDNWCKNeCto2oSaOxaRbjLsWzN9xjw8VrZ5oZ5Zf8ydc5JmSBPebF6ChJRuW2zZsDiuayh/8mzgMSISoL3b9gSyl7F3lL0DgSFnQoBXvHJ728xoZKXZUttdwYhNK6V84L8isBots9WiLF+wIDAQAB"
+  ]
+ },
+ "// bayou": "Microsoft 365, SPF fine, DMARC only watching (p=none).",
+ "bayoucomfort.test": {
+  "MX": [
+   [
+    0,
+    "bayoucomfort-test.mail.protection.outlook.com"
+   ]
+  ],
+  "TXT": [
+   "v=spf1 include:spf.protection.outlook.com -all",
+   "MS=ms12345678"
+  ]
+ },
+ "_dmarc.bayoucomfort.test": {
+  "TXT": [
+   "v=DMARC1; p=none; rua=mailto:dmarc@bayoucomfort.test"
+  ]
+ },
+ "selector1._domainkey.bayoucomfort.test": {
+  "TXT": [
+   "v=DKIM1; k=rsa; p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDReP9LtqTy8jzpmWP6uPlf9TAppePsDNWCKNeCto2oSaOxaRbjLsWzN9xjw8VrZ5oZ5Zf8ydc5JmSBPebF6ChJRuW2zZsDiuayh/8mzgMSISoL3b9gSyl7F3lL0DgSFnQoBXvHJ728xoZKXZUttdwYhNK6V84L8isBots9WiLF+wIDAQAB"
+  ]
+ },
+ "// closed door": "Everything set up: SPF, DMARC reject, DKIM.",
+ "closeddoorroofing.test": {
+  "MX": [
+   [
+    1,
+    "smtp.google.com"
+   ]
+  ],
+  "TXT": [
+   "v=spf1 include:_spf.google.com -all"
+  ]
+ },
+ "_dmarc.closeddoorroofing.test": {
+  "TXT": [
+   "v=DMARC1; p=reject; rua=mailto:dmarc@closeddoorroofing.test"
+  ]
+ },
+ "google._domainkey.closeddoorroofing.test": {
+  "TXT": [
+   "v=DKIM1; k=rsa; p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDReP9LtqTy8jzpmWP6uPlf9TAppePsDNWCKNeCto2oSaOxaRbjLsWzN9xjw8VrZ5oZ5Zf8ydc5JmSBPebF6ChJRuW2zZsDiuayh/8mzgMSISoL3b9gSyl7F3lL0DgSFnQoBXvHJ728xoZKXZUttdwYhNK6V84L8isBots9WiLF+wIDAQAB"
+  ]
+ },
+ "// picky": "Own mail server, no SPF, no DMARC.",
+ "pickypest.test": {
+  "MX": [
+   [
+    10,
+    "mail.pickypest.test"
+   ]
+  ]
+ },
+ "// gulf coast": "DMARC quarantine but pct=0: watching only.",
+ "gulfcoastelectric.test": {
+  "MX": [
+   [
+    1,
+    "smtp.google.com"
+   ]
+  ],
+  "TXT": [
+   "v=spf1 include:_spf.google.com ~all"
+  ]
+ },
+ "_dmarc.gulfcoastelectric.test": {
+  "TXT": [
+   "v=DMARC1; p=quarantine; pct=0"
+  ]
+ },
+ "// ghost": "The domain no longer exists.",
+ "ghostgaragedoors.test": "NXDOMAIN",
+ "// quiet": "Everything set up.",
+ "quietlandscaping.test": {
+  "MX": [
+   [
+    1,
+    "smtp.google.com"
+   ]
+  ],
+  "TXT": [
+   "v=spf1 include:_spf.google.com -all"
+  ]
+ },
+ "_dmarc.quietlandscaping.test": {
+  "TXT": [
+   "v=DMARC1; p=reject"
+  ]
+ },
+ "google._domainkey.quietlandscaping.test": {
+  "TXT": [
+   "v=DKIM1; k=rsa; p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDReP9LtqTy8jzpmWP6uPlf9TAppePsDNWCKNeCto2oSaOxaRbjLsWzN9xjw8VrZ5oZ5Zf8ydc5JmSBPebF6ChJRuW2zZsDiuayh/8mzgMSISoL3b9gSyl7F3lL0DgSFnQoBXvHJ728xoZKXZUttdwYhNK6V84L8isBots9WiLF+wIDAQAB"
+  ]
+ },
+ "// shield": "Two SPF records (broken) and no DMARC.",
+ "shieldlocksmith.test": {
+  "MX": [
+   [
+    0,
+    "smtp.secureserver.net"
+   ],
+   [
+    10,
+    "mailstore1.secureserver.net"
+   ]
+  ],
+  "TXT": [
+   "v=spf1 include:secureserver.net -all",
+   "v=spf1 a mx ~all"
+  ]
+ },
+ "// brightside": "SPF fine, no DMARC.",
+ "brightsidepainting.test": {
+  "MX": [
+   [
+    1,
+    "smtp.google.com"
+   ]
+  ],
+  "TXT": [
+   "v=spf1 include:_spf.google.com ~all"
+  ]
+ },
+ "// moved": "Domain exists but has no email set up at all.",
+ "movedfencing.test": {
+  "A": [
+   "192.0.2.10"
+  ]
+ },
+ "// old school": "SPF ends in +all: approves every server in the world.",
+ "oldschoolauto.test": {
+  "MX": [
+   [
+    1,
+    "smtp.google.com"
+   ]
+  ],
+  "TXT": [
+   "v=spf1 include:_spf.google.com +all"
+  ]
+ },
+ "// splitkey": "Records published in pieces; DMARC reject for half of messages.",
+ "splitkeypools.test": {
+  "MX": [
+   [
+    1,
+    "smtp.google.com"
+   ]
+  ],
+  "TXT": [
+   [
+    "v=spf1 include:_spf.google.com ",
+    "include:servers.mcsv.net ~all"
+   ]
+  ]
+ },
+ "_dmarc.splitkeypools.test": {
+  "TXT": [
+   "v=DMARC1; p=reject; pct=50"
+  ]
+ },
+ "google._domainkey.splitkeypools.test": {
+  "TXT": [
+   [
+    "v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEApT8zWhZuHNCFsT+ZeZzP0HNgHG2iCHzgDKmAy1yX6s82pyVYWAfB98hPcyhlAegtA2UNL3rHoMBLNoO/KOdaoys62gPpDxl8Cv+4T6I4is7SER05lWFdBQFfVmj8OhYDclL6qPIC2p7ivWW6j+2HUJWDk9vq+5LLuqfUivY6Rsec23sSYxZ/3pBIAdFOeUvNQ",
+    "4/6PYEIJm0DX6A0Zvh14V7voZKiaaSoLlaE2ovQk2BSjCgWuoG9WXDFtD30B4yF+5LEoUmz1ntmmuF3EaVQRLLbT6gyAXfBaFl2HXuWa7QZyOdye6gyzuwnOBQz63fzHURubocjvRFTiWkUdWnzrQIDAQAB"
+   ]
+  ]
+ },
+ "// nullmail": "Says it takes no email (null MX) and is fully locked down.",
+ "nullmailhandyman.test": {
+  "MX": [
+   [
+    0,
+    "."
+   ]
+  ],
+  "TXT": [
+   "v=spf1 -all"
+  ]
+ },
+ "_dmarc.nullmailhandyman.test": {
+  "TXT": [
+   "v=DMARC1; p=reject"
+  ]
+ }
+}

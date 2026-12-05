@@ -189,3 +189,24 @@ def test_decode_html_charsets():
     assert decode_html(b'<meta charset="windows-1252"><p>caf\xe9</p>') == '<meta charset="windows-1252"><p>café</p>'
     assert decode_html(b"\xef\xbb\xbf<p>hi</p>", "iso-8859-1") == "<p>hi</p>"
     assert decode_html("café".encode("utf-8"), "no-such-charset") == "café"
+
+
+def test_redirect_off_the_site_is_not_followed_when_asked_to_stay(clock):
+    routes = {
+        "https://a.test/contact": {"status": 302, "headers": {"Location": "https://forms.other.test/a"}},
+        "https://forms.other.test/a": {"body": PAGE},
+    }
+    client, fetcher = make(routes, clock)
+    result = fetcher.fetch("https://a.test/contact", stay_on_site="a.test")
+    assert result.outcome == "left_site"
+    assert "forms.other.test" in result.detail
+    assert not any("other.test" in url for url in client.requests)
+
+
+def test_redirect_within_the_site_is_followed_when_asked_to_stay(clock):
+    routes = {
+        "https://a.test/contact": {"status": 301, "headers": {"Location": "https://www.a.test/contact-us"}},
+        "https://www.a.test/contact-us": {"body": PAGE},
+    }
+    _, fetcher = make(routes, clock)
+    assert fetcher.fetch("https://a.test/contact", stay_on_site="a.test").ok

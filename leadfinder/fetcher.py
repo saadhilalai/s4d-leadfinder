@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from typing import Callable, Dict, Iterable, Optional, Union
 from urllib.parse import urljoin, urlsplit
 
-from .domains import classify_host
+from .domains import classify_host, in_scope
 from .http_client import HttpClient, HttpResponse
 from .robots import RobotsRules, parse_robots, product_token
 
@@ -38,8 +38,10 @@ class FetchResult:
     """What happened when the tool tried to read one page.
 
     outcome is one of: "ok", "robots_blocked", "directory" (a never-visit
-    site), "directory_redirect" (the site redirected to one), "network_error",
-    "http_error", "not_html", "too_many_redirects" or "bad_url".
+    site), "directory_redirect" (the site redirected to one), "left_site"
+    (a redirect to another website, when asked to stay on one site),
+    "network_error", "http_error", "not_html", "too_many_redirects" or
+    "bad_url".
     """
 
     url: str
@@ -195,7 +197,12 @@ class PoliteFetcher:
 
     # ------------------------------------------------------------- pages
 
-    def fetch(self, url: str) -> FetchResult:
+    def fetch(self, url: str, stay_on_site: Optional[str] = None) -> FetchResult:
+        """Read one page.
+
+        stay_on_site: a site key (see domains.site_scope). When given, a
+        redirect to any other website is not followed.
+        """
         current = url
         for _ in range(self.max_redirects + 1):
             try:
@@ -237,7 +244,17 @@ class PoliteFetcher:
                 location = response.header("location").strip()
                 if not location:
                     return FetchResult(url, current, "http_error", status=response.status, detail="Broken redirect.")
-                current = urljoin(current, location)
+                target = urljoin(current, location)
+                if stay_on_site and not in_scope(target, stay_on_site):
+                    return FetchResult(
+                        url,
+                        target,
+                        "left_site",
+                        status=response.status,
+                        detail="The page forwards to another website (%s), which the tool doesn't read."
+                        % (urlsplit(target).hostname or target),
+                    )
+                current = target
                 continue
             return self._finish(url, current, response)
         return FetchResult(url, current, "too_many_redirects", detail="The site redirects too many times.")
