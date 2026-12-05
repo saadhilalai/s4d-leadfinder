@@ -5,6 +5,7 @@ from leadfinder.models import (
     DkimResult,
     DmarcResult,
     EmailCheck,
+    Lead,
     MxResult,
     Signal,
     SpfResult,
@@ -47,7 +48,7 @@ def email(
         mx=MxResult(mx, hosts=hosts, provider=provider if mx == "found" else ""),
         spf=SpfResult(spf, problems=problems, problem_kind=kind, allows_anyone=anyone),
         dmarc=DmarcResult(dmarc, policy={"on": "reject", "watching": "none"}.get(dmarc, ""), pct=None if dmarc in ("none", "error") else pct),
-        dkim=DkimResult(dkim),
+        dkim=DkimResult(dkim, selectors=["google"] if dkim == "found" else []),
     )
 
 
@@ -91,3 +92,16 @@ def site(
 
 def business(name="Joe's Plumbing", niche="Plumbing", city="Houston", website="joes.test"):
     return Business(2, name, website, niche, city)
+
+
+def make_lead(lead_business=None, website=None, check=None, notes=(), checked_at="2026-12-05 14:03"):
+    """A finished Lead, scored and with its opening lines, as the tool makes them."""
+    from leadfinder.fit import email_fix_fit, never_miss_fit
+    from leadfinder.outreach import write_outreach
+
+    lead_business = lead_business or business()
+    website = website or site()
+    check = check or email()
+    email_fix, never_miss = email_fix_fit(check, website), never_miss_fit(lead_business, website)
+    written = write_outreach(lead_business, website, check, email_fix, never_miss)
+    return Lead(lead_business, website, check, email_fix, never_miss, written, checked_at, list(notes))

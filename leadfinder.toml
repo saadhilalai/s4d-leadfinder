@@ -1,0 +1,100 @@
+# S4D Lead Finder settings
+#
+# Lines starting with # are notes for you; the tool ignores them.
+# Text goes in "double quotes". Save the file and run the tool again to
+# use your changes. If something here has a mistake, the tool says which
+# line and stops before checking anything.
+
+
+# ---------------------------------------------------------------------------
+# The columns of the results CSV, in this order:
+#
+#     "Column title" = "what goes in it"
+#
+#  - To move a column, move its line up or down.
+#  - To rename a column, change the title on the left.
+#  - To leave a column out, delete its line (or put # in front of it).
+#  - To copy a column of your input CSV as it is, use "input: " and its
+#    title, for example:   "Status" = "input: Status"
+#
+# Everything that can go in a column is listed in FIELDS.md.
+# ---------------------------------------------------------------------------
+[columns]
+"Business Name" = "name"
+"Website" = "website"
+"Niche" = "niche"
+"City" = "city"
+"Owner First Name" = "owner_first_name"
+"Public Email" = "public_email"
+"Phone" = "phone"
+"Email Fix Fit" = "email_fix_fit"
+"Email Fix Score" = "email_fix_score"
+"Email Fix Reason" = "email_fix_reason"
+"Never Miss Fit" = "never_miss_fit"
+"Never Miss Score" = "never_miss_score"
+"Never Miss Reason" = "never_miss_reason"
+"Lead With" = "lead_with"
+"Greeting" = "greeting"
+"First Line" = "first_line"
+"Subject Line" = "subject_line"
+"Email Fix Line" = "email_fix_line"
+"Never Miss Line" = "never_miss_line"
+"Fake-Email Protection (DMARC)" = "fake_email_protection"
+"Approved Senders (SPF)" = "spf"
+"SPF Problem" = "spf_problem"
+"Email Signature (DKIM)" = "dkim"
+"Email Provider" = "email_provider"
+"Contact Form" = "contact_form"
+"Online Booking" = "online_booking"
+"Chat Widget" = "chat_widget"
+"24/7 or After-Hours" = "after_hours"
+"After-Hours Wording" = "after_hours_quote"
+"Emergency Service" = "emergency_service"
+"Reviews Link" = "reviews_link"
+"Website Status" = "website_status"
+"Owner Name Source" = "owner_source"
+"Other Emails" = "other_emails"
+"Notes" = "notes"
+"Checked At" = "checked_at"
+
+
+[output]
+# Also copy the other columns of your input CSV (Status, Notes...) to the
+# end of the results, so nothing from your tracker is lost: true or false.
+keep_other_input_columns = true
+
+
+[input]
+# Which column of your input CSV holds each thing. Leave "" and the tool
+# finds it from the header row: it knows titles such as "Business Name",
+# "Company", "Website", "URL", "Niche", "Category", "Industry" and "City".
+name_column = ""
+website_column = ""
+niche_column = ""
+city_column = ""
+
+
+[checks]
+# Seconds between two pages of the same website (1 or more; 2 is polite).
+seconds_between_pages = 2
+
+# Seconds to wait for a website or a DNS answer before giving up.
+timeout_seconds = 15
+
+# How many businesses to check at the same time (1 to 8). Each website
+# still gets only one page at a time.
+businesses_at_once = 4
+
+# Read the About page when the homepage and the contact page don't name
+# the owner: true or false.
+read_about_page = true
+
+# Your website (or a contact email), shown to the websites the tool
+# visits so their owners can see who is reading. For example:
+#   contact = "https://www.yourwebsite.com"
+contact = ""
+
+# Extra sites the tool must never visit, on top of the built-in list of
+# directories and social media (Google Maps, Yelp, Facebook, Angi...).
+# For example:   never_visit = ["kudzu.com", "citysquares.com"]
+never_visit = []
