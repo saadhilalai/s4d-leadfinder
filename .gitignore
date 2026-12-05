@@ -12,6 +12,7 @@ dist/
 my-data/
 *-leads-*.csv
 *-summary-*.txt
+*-summary.txt
 
 # macOS
 .DS_Store

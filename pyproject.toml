@@ -18,7 +18,7 @@ dependencies = [
 test = ["pytest>=7"]
 
 [project.scripts]
-leadfinder = "leadfinder.cli:main"
+leadfinder = "leadfinder.__main__:run"
 
 [tool.setuptools]
 packages = ["leadfinder"]
