@@ -20,6 +20,18 @@ without the record type asked for has no such records. "TIMEOUT" or
 "SERVFAIL" make the lookup fail, for that name and every name under it
 (as when a domain's DNS servers are down). A TXT record given as a list
 of strings is one record published in several pieces.
+
+Saved web pages are listed in a manifest (JSON) keyed by exact URL::
+
+    {
+      "https://joes.test/robots.txt": {"body": "User-agent: *\\nDisallow: /private/"},
+      "https://joes.test/": {"file": "joes/home.html"},
+      "http://old.test/": {"status": 301, "headers": {"Location": "https://joes.test/"}},
+      "https://down.test/": {"error": "connection refused", "error_kind": "refused"}
+    }
+
+A URL that is not listed answers 404 Not Found. "file" paths are
+relative to the manifest's folder.
 """
 
 from __future__ import annotations
@@ -29,6 +41,7 @@ from pathlib import Path
 from typing import Dict, Iterable, List, Tuple, Union
 
 from .dns_client import mx_to_tuple, normalize_name
+from .http_client import HttpResponse
 from .models import DNS_ERROR, DNS_NOANSWER, DNS_NXDOMAIN, DNS_OK, DnsAnswer
 
 _FAILURES = {
@@ -123,3 +136,39 @@ class FixtureResolver:
             else:
                 records.append(str(item))
         return DnsAnswer(DNS_OK, tuple(records))
+
+
+_NOT_FOUND_PAGE = b"<!DOCTYPE html><html><body><h1>Not found</h1></body></html>"
+
+
+class FixtureHttpClient:
+    """Serves saved web pages listed in a manifest."""
+
+    def __init__(self, routes: Dict[str, dict], base_dir: Union[str, Path] = "."):
+        self._routes = {url: route for url, route in routes.items() if not url.startswith("//")}
+        self._base = Path(base_dir)
+        self.requests: List[str] = []  # every URL asked for, in order
+
+    @classmethod
+    def from_manifest(cls, path: Union[str, Path]) -> "FixtureHttpClient":
+        path = Path(path)
+        return cls(_load_json(path), path.parent)
+
+    def get(self, url: str) -> HttpResponse:
+        self.requests.append(url)
+        route = self._routes.get(url)
+        if route is None:
+            return HttpResponse(
+                url, status=404, headers={"content-type": "text/html; charset=utf-8"}, body=_NOT_FOUND_PAGE
+            )
+        if "error" in route:
+            return HttpResponse(url, error=str(route["error"]), error_kind=str(route.get("error_kind", "other")))
+        headers = {str(name).lower(): str(value) for name, value in route.get("headers", {}).items()}
+        if "file" in route:
+            body = (self._base / route["file"]).read_bytes()
+            is_text = str(route["file"]).endswith(".txt")
+        else:
+            body = str(route.get("body", "")).encode("utf-8")
+            is_text = url.endswith("/robots.txt")
+        headers.setdefault("content-type", "text/plain; charset=utf-8" if is_text else "text/html; charset=utf-8")
+        return HttpResponse(url, status=int(route.get("status", 200)), headers=headers, body=body)
