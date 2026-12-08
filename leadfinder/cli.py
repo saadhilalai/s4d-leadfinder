@@ -44,7 +44,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("csv", nargs="?", help="the CSV of businesses (business name, website, niche, city)")
     parser.add_argument(
         "-o", "--output", metavar="FILE",
-        help="where to save the results CSV (default: next to your CSV, named ...-leads-DATE-TIME.csv)",
+        help="where to save the results CSV for your tracker (default: next to your CSV, named "
+             "...-leads-DATE-TIME.csv); the full details go next to it",
     )
     parser.add_argument("--config", metavar="FILE", help="the settings file to use (default: leadfinder.toml)")
     parser.add_argument("--limit", type=int, metavar="N", help="only check the first N businesses (for a quick test)")
@@ -81,8 +82,10 @@ def _free_path(folder: Path, name: str, suffix: str) -> Path:
     return path
 
 
-def output_paths(input_path: Path, output: Optional[str], stamp: str, folder: Optional[Path] = None) -> Tuple[Path, Path]:
-    """Where the results CSV and the summary go."""
+def output_paths(
+    input_path: Path, output: Optional[str], stamp: str, folder: Optional[Path] = None
+) -> Tuple[Path, Path, Path]:
+    """Where the tracker CSV, the full details CSV and the summary go."""
     if output:
         chosen = Path(output).expanduser()
         if chosen.is_dir():
@@ -90,10 +93,12 @@ def output_paths(input_path: Path, output: Optional[str], stamp: str, folder: Op
         else:
             if chosen.suffix.lower() != ".csv":
                 chosen = chosen.with_name(chosen.name + ".csv")
-            return chosen, chosen.with_name(chosen.stem + "-summary.txt")
+            return (chosen, chosen.with_name(chosen.stem + "-details.csv"),
+                    chosen.with_name(chosen.stem + "-summary.txt"))
     folder = folder or input_path.parent
     return (
         _free_path(folder, "%s-leads-%s" % (input_path.stem, stamp), ".csv"),
+        _free_path(folder, "%s-details-%s" % (input_path.stem, stamp), ".csv"),
         _free_path(folder, "%s-summary-%s" % (input_path.stem, stamp), ".txt"),
     )
 
@@ -189,18 +194,23 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     demo_folder = DEMO_OUTPUT_DIR if args.demo and not args.output else None
     if demo_folder is not None:
         demo_folder.mkdir(exist_ok=True)
-    csv_path, summary_path = output_paths(input_path, args.output, stamp, demo_folder)
-    if csv_path.resolve() == input_path.resolve():
+    csv_path, details_path, summary_path = output_paths(input_path, args.output, stamp, demo_folder)
+    if input_path.resolve() in (csv_path.resolve(), details_path.resolve()):
         return _error("The results would overwrite your input file. Choose another name with --output.")
     if not csv_path.parent.is_dir():
         return _error("The folder %s doesn't exist." % _shown(csv_path.parent))
 
     notes = list(input_file.notes)
-    for _, name in settings.columns:
+    for _, name in list(settings.columns) + list(settings.details_columns):
         header = input_column_of(name)
-        if header is not None and header not in input_file.headers:
-            notes.append('Your settings copy the column "%s", but this CSV has no such column, so it is blank.' % header)
-    plan = plan_columns(settings.columns, input_file.headers, settings.keep_other_input_columns, input_file.used_headers)
+        note = 'Your settings copy the column "%s", but this CSV has no such column, so it is blank.' % header
+        if header is not None and header not in input_file.headers and note not in notes:
+            notes.append(note)
+    # The tracker CSV has exactly the columns of your tracker; the full
+    # details CSV also keeps every other column of your input CSV.
+    plan = plan_columns(settings.columns)
+    details_plan = plan_columns(settings.details_columns, input_file.headers, settings.keep_other_input_columns,
+                                input_file.used_headers)
     fetcher, resolver = build_tools(settings, args.demo)
     checker = LeadChecker(fetcher, resolver, read_about_page=settings.read_about_page)
 
@@ -232,10 +242,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
     leads: List[Lead] = []
     started = time.monotonic()
-    with LeadCsvWriter(csv_path, plan) as writer:
+    with LeadCsvWriter(csv_path, plan) as writer, LeadCsvWriter(details_path, details_plan) as details:
 
         def save(lead: Lead) -> None:
             writer.write(lead)
+            details.write(lead)
             leads.append(lead)
 
         results = check_all(businesses, checker, settings.businesses_at_once, on_finished=progress)
@@ -255,14 +266,15 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     summary = format_summary(
         leads,
         input_name=_shown(input_path),
-        output_name=_shown(csv_path),
+        output_name="%s (full details: %s)" % (_shown(csv_path), _shown(details_path)),
         seconds=time.monotonic() - started,
         notes=notes,
         stopped_early=bool(state["stopped"]),
     )
     summary_path.write_text(summary, encoding="utf-8")
     _say("\n" + summary)
-    _say("Saved the results to %s" % _shown(csv_path))
+    _say("Saved the results for your tracker to %s" % _shown(csv_path))
+    _say("Saved the full details to %s" % _shown(details_path))
     _say("Saved this summary to %s" % _shown(summary_path))
     return 130 if state["stopped"] else 0
 

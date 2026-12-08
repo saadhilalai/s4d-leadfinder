@@ -6,6 +6,7 @@ import pytest
 
 from leadfinder.config import (
     DEFAULT_COLUMNS,
+    DEFAULT_DETAILS_COLUMNS,
     REPO_DIR,
     ConfigError,
     Settings,
@@ -25,6 +26,7 @@ def write(tmp_path, text):
 def test_the_shipped_settings_file_is_valid_and_matches_the_defaults():
     settings = load_settings(REPO_DIR / "leadfinder.toml")
     assert settings.columns == list(DEFAULT_COLUMNS)
+    assert settings.details_columns == list(DEFAULT_DETAILS_COLUMNS)
     assert settings.keep_other_input_columns is True
     assert settings.seconds_between_pages == 2
     assert settings.businesses_at_once == 4
@@ -32,8 +34,27 @@ def test_the_shipped_settings_file_is_valid_and_matches_the_defaults():
 
 
 def test_default_columns_only_use_known_fields():
-    assert all(name in FIELDS for _, name in DEFAULT_COLUMNS)
-    assert len({title for title, _ in DEFAULT_COLUMNS}) == len(DEFAULT_COLUMNS)
+    for columns in (DEFAULT_COLUMNS, DEFAULT_DETAILS_COLUMNS):
+        for _, name in columns:
+            assert name == "" or name.startswith("text: ") or name in FIELDS, name
+        assert len({title for title, _ in columns}) == len(columns)
+    assert all(name in FIELDS for _, name in DEFAULT_DETAILS_COLUMNS)
+
+
+def test_blank_and_fixed_text_columns(tmp_path):
+    settings = load_settings(write(tmp_path, '''
+        [columns]
+        "Lead ID" = ""
+        "Business name" = "name"
+        "Status" = "text: New"
+        "Stage" = "text:"
+
+        [details_columns]
+        "Name" = "name"
+        "Score" = "email_fix_score"
+    '''))
+    assert settings.columns == [("Lead ID", ""), ("Business name", "name"), ("Status", "text: New"), ("Stage", "")]
+    assert settings.details_columns == [("Name", "name"), ("Score", "email_fix_score")]
 
 
 def test_no_settings_file_means_built_in_defaults():
@@ -104,7 +125,8 @@ def test_only_the_parts_given_change(tmp_path):
         ('[columns]\n"Name" = "business_nme"\n', 'asks for "business_nme", which the tool doesn\'t know.'),
         ('[columns]\n"Fit" = "email_fix_fitt"\n', 'Did you mean "email_fix_fit"?'),
         ('[columns]\n"Status" = "input:"\n', 'says "input:" but not which input column'),
-        ('[columns]\n"Name" = ""\n', 'needs a field in quotes'),
+        ('[columns]\n"Name" = 3\n', 'needs a field in quotes'),
+        ('[details_columns]\n"Name" = "nam"\n', 'asks for "nam"'),
         ('[columns]\n', '[columns] is empty'),
         ('[colums]\n"Name" = "name"\n', 'Unknown part [colums]'),
         ('[checks]\nseconds_between_page = 2\n', 'Unknown setting "seconds_between_page" in [checks]. Did you mean "seconds_between_pages"?'),

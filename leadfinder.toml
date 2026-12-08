@@ -7,60 +7,127 @@
 
 
 # ---------------------------------------------------------------------------
-# The columns of the results CSV, in this order:
+# Each run saves two CSV files:
 #
-#     "Column title" = "what goes in it"
+#   ...-leads-DATE.csv     for your Google Sheet tracker: the columns below
+#                          in [columns], exactly, in this order;
+#   ...-details-DATE.csv   the full details: everything the tool found
+#                          ([details_columns]), plus your other columns.
+#
+# Each line is   "Column title" = "what goes in it"
 #
 #  - To move a column, move its line up or down.
 #  - To rename a column, change the title on the left.
 #  - To leave a column out, delete its line (or put # in front of it).
+#  - To keep a column but leave it blank, use "", for example
+#        "Vetted by" = ""
+#  - To write the same text in every row, use "text: ", for example
+#        "Status" = "text: New"
 #  - To copy a column of your input CSV as it is, use "input: " and its
-#    title, for example:   "Status" = "input: Status"
+#    title, for example:   "Owner" = "input: Owner"
 #
 # Everything that can go in a column is listed in FIELDS.md.
 # ---------------------------------------------------------------------------
 [columns]
-"Business Name" = "name"
-"Website" = "website"
-"Niche" = "niche"
-"City" = "city"
-"Owner First Name" = "owner_first_name"
-"Public Email" = "public_email"
-"Phone" = "phone"
-"Email Fix Fit" = "email_fix_fit"
-"Email Fix Score" = "email_fix_score"
-"Email Fix Reason" = "email_fix_reason"
-"Never Miss Fit" = "never_miss_fit"
-"Never Miss Score" = "never_miss_score"
-"Never Miss Reason" = "never_miss_reason"
-"Lead With" = "lead_with"
-"Greeting" = "greeting"
-"First Line" = "first_line"
-"Subject Line" = "subject_line"
-"Email Fix Line" = "email_fix_line"
-"Never Miss Line" = "never_miss_line"
+"Lead ID"                  = ""
+"Business name"            = "name"
+"Niche"                    = "niche"
+"City"                     = "city"
+"Website"                  = "website"
+"Contact name"             = "owner_first_name"
+"Contact role"             = "contact_role"
+"Email"                    = "public_email"
+"Phone"                    = "phone"
+"Where we found them"      = "email_found_on"
+"Approx. team size"        = ""
+"What they do by hand now" = "by_hand_note"
+"Problems we found"        = "problems_found"
+"Recommended package"      = "recommended_package"
+"Sample or proof link"     = "proof_link"
+"Email subject"            = "subject_line"
+"Email body"               = "email_body"
+"Fit score (1-5)"          = "fit_score_1_to_5"
+"Vetted by"                = ""
+"Vetted date"              = ""
+"Status"                   = "text: New"
+"Date sent"                = ""
+"Follow-up 1 date"         = ""
+"Follow-up 2 date"         = ""
+"Reply date"               = ""
+"Reply summary"            = ""
+"Next step"                = ""
+"Setup value $"            = ""
+"Monthly value $"          = ""
+"Notes"                    = "fit_notes"
+"Follow-up 1 (day 3)"      = ""
+"Follow-up 2 (day 7)"      = ""
+
+
+[details_columns]
+"Row"                           = "row"
+"Business Name"                 = "name"
+"Website"                       = "website"
+"Niche"                         = "niche"
+"City"                          = "city"
+"Owner First Name"              = "owner_first_name"
+"Contact Role"                  = "contact_role"
+"Owner Name Source"             = "owner_source"
+"Public Email"                  = "public_email"
+"Email Found On"                = "email_found_on"
+"Other Emails"                  = "other_emails"
+"Phone"                         = "phone"
+"Recommended Package"           = "recommended_package"
+"Fit Score (1-5)"               = "fit_score_1_to_5"
+"Email Fix Fit"                 = "email_fix_fit"
+"Email Fix Score"               = "email_fix_score"
+"Email Fix Reason"              = "email_fix_reason"
+"Never Miss Fit"                = "never_miss_fit"
+"Never Miss Score"              = "never_miss_score"
+"Never Miss Reason"             = "never_miss_reason"
+"Lead With"                     = "lead_with"
+"Greeting"                      = "greeting"
+"First Line"                    = "first_line"
+"Subject Line"                  = "subject_line"
+"Email Body"                    = "email_body"
+"Email Fix Line"                = "email_fix_line"
+"Never Miss Line"               = "never_miss_line"
+"Sample or Proof Link"          = "proof_link"
+"Problems Found"                = "problems_found"
+"Email Domain"                  = "email_domain"
+"Email Check"                   = "email_check"
 "Fake-Email Protection (DMARC)" = "fake_email_protection"
-"Approved Senders (SPF)" = "spf"
-"SPF Problem" = "spf_problem"
-"Email Signature (DKIM)" = "dkim"
-"Email Provider" = "email_provider"
-"Contact Form" = "contact_form"
-"Online Booking" = "online_booking"
-"Chat Widget" = "chat_widget"
-"24/7 or After-Hours" = "after_hours"
-"After-Hours Wording" = "after_hours_quote"
-"Emergency Service" = "emergency_service"
-"Reviews Link" = "reviews_link"
-"Website Status" = "website_status"
-"Owner Name Source" = "owner_source"
-"Other Emails" = "other_emails"
-"Notes" = "notes"
-"Checked At" = "checked_at"
+"DMARC Record"                  = "dmarc_record"
+"Approved Senders (SPF)"        = "spf"
+"SPF Problem"                   = "spf_problem"
+"SPF Record"                    = "spf_record"
+"Email Signature (DKIM)"        = "dkim"
+"Email Provider"                = "email_provider"
+"What They Do By Hand"          = "by_hand_note"
+"Website Status"                = "website_status"
+"Website Read"                  = "website_read"
+"Website Builder"               = "website_builder"
+"Phone Shown"                   = "phone_shown"
+"Contact Form"                  = "contact_form"
+"Online Booking"                = "online_booking"
+"Online Booking Detail"         = "online_booking_detail"
+"Chat Widget"                   = "chat_widget"
+"Chat Widget Detail"            = "chat_widget_detail"
+"24/7 or After-Hours"           = "after_hours"
+"After-Hours Wording"           = "after_hours_quote"
+"Emergency Service"             = "emergency_service"
+"Emergency Wording"             = "emergency_quote"
+"Answering Service"             = "answering_service"
+"Answering Wording"             = "answering_quote"
+"Reviews Link"                  = "reviews_link"
+"Reviews Link Detail"           = "reviews_link_detail"
+"Notes"                         = "notes"
+"Checked At"                    = "checked_at"
 
 
 [output]
 # Also copy the other columns of your input CSV (Status, Notes...) to the
-# end of the results, so nothing from your tracker is lost: true or false.
+# end of the full details CSV, so nothing from your list is lost: true or
+# false. (The tracker CSV always has exactly the columns in [columns].)
 keep_other_input_columns = true
 
 

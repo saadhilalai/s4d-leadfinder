@@ -14,6 +14,8 @@ my-data/*
 *-leads-*.csv
 *-summary-*.txt
 *-summary.txt
+*-details-*.csv
+*-details.csv
 
 # macOS
 .DS_Store

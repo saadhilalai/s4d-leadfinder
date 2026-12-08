@@ -27,9 +27,21 @@ def read_rows(path):
         return list(csv.DictReader(handle))
 
 
+TRACKER_TITLES = [
+    "Lead ID", "Business name", "Niche", "City", "Website", "Contact name", "Contact role", "Email", "Phone",
+    "Where we found them", "Approx. team size", "What they do by hand now", "Problems we found",
+    "Recommended package", "Sample or proof link", "Email subject", "Email body", "Fit score (1-5)", "Vetted by",
+    "Vetted date", "Status", "Date sent", "Follow-up 1 date", "Follow-up 2 date", "Reply date", "Reply summary",
+    "Next step", "Setup value $", "Monthly value $", "Notes", "Follow-up 1 (day 3)", "Follow-up 2 (day 7)",
+]
+ALWAYS_BLANK = ["Lead ID", "Approx. team size", "Vetted by", "Vetted date", "Date sent", "Follow-up 1 date",
+                "Follow-up 2 date", "Reply date", "Reply summary", "Next step", "Setup value $", "Monthly value $",
+                "Follow-up 1 (day 3)", "Follow-up 2 (day 7)"]
+
+
 @pytest.fixture(scope="module")
 def demo(tmp_path_factory):
-    """One demo run shared by the tests below: (exit code, rows, summary, printed)."""
+    """One demo run shared by the tests below."""
     folder = tmp_path_factory.mktemp("demo")
     out = folder / "leads.csv"
     capture = folder / "printed.txt"
@@ -37,37 +49,89 @@ def demo(tmp_path_factory):
     with open(capture, "w", encoding="utf-8") as sys.stdout:
         code = cli.main(["--demo", "-o", str(out)])
     sys.stdout = real_stdout
-    return code, read_rows(out), (folder / "leads-summary.txt").read_text(encoding="utf-8"), \
-        capture.read_text(encoding="utf-8"), out
+    with open(out, encoding="utf-8-sig", newline="") as handle:
+        titles = next(csv.reader(handle))
+    return {
+        "code": code,
+        "titles": titles,
+        "tracker": read_rows(out),
+        "details": read_rows(folder / "leads-details.csv"),
+        "summary": (folder / "leads-summary.txt").read_text(encoding="utf-8"),
+        "printed": capture.read_text(encoding="utf-8"),
+    }
 
 
-def by_name(rows):
-    return {row["Business Name"]: row for row in rows}
+def by_name(rows, column="Business Name"):
+    return {row[column]: row for row in rows}
 
 
 def test_demo_runs_from_start_to_finish(demo):
-    code, rows, summary, printed, _ = demo
-    assert code == 0
-    assert len(rows) == 16
-    assert "Nothing is fetched from the internet." in printed
-    assert "[16/16]" in printed and "Saved the results to" in printed
-    assert "Checked 16 businesses" in summary and "No emails were sent." in summary
+    assert demo["code"] == 0
+    assert len(demo["tracker"]) == len(demo["details"]) == 16
+    assert "Nothing is fetched from the internet." in demo["printed"]
+    assert "[16/16]" in demo["printed"] and "Saved the results for your tracker to" in demo["printed"]
+    assert "Saved the full details to" in demo["printed"]
+    assert "Checked 16 businesses" in demo["summary"] and "No emails were sent." in demo["summary"]
     # Nothing went wrong anywhere (a network attempt would show up here).
-    assert not any("Something went wrong" in row["Notes"] for row in rows)
+    assert not any("Something went wrong" in row["Notes"] for row in demo["details"])
 
 
-def test_columns_follow_the_settings_file(demo):
-    _, rows, _, _, out = demo
-    with open(out, encoding="utf-8-sig", newline="") as handle:
-        titles = next(csv.reader(handle))
-    settings_titles = [title for title, _ in load_settings(REPO_DIR / "leadfinder.toml").columns]
-    # Your other columns (Status, Notes) are copied at the end.
-    assert titles == settings_titles + ["Status", "Notes (from your CSV)"]
-    assert rows[0]["Status"] == "New" and rows[0]["Notes (from your CSV)"] == "Sample row (made up)"
+def test_tracker_csv_has_exactly_your_tracker_columns(demo):
+    assert demo["titles"] == TRACKER_TITLES
+    assert [title for title, _ in load_settings(REPO_DIR / "leadfinder.toml").columns] == TRACKER_TITLES
+    for row in demo["tracker"]:
+        assert all(row[title] == "" for title in ALWAYS_BLANK)
+        assert row["Status"] == "New"
+        assert row["Recommended package"] in ("Email Fix", "Never Miss a Job")
+        assert row["Fit score (1-5)"] in ("1", "2", "3", "4", "5")
 
 
-def test_demo_results(demo):
-    rows = by_name(demo[1])
+def test_full_details_keep_everything_and_your_other_columns(demo):
+    details = demo["details"]
+    settings_titles = [title for title, _ in load_settings(REPO_DIR / "leadfinder.toml").details_columns]
+    assert list(details[0].keys()) == settings_titles + ["Status", "Notes (from your CSV)"]
+    assert details[0]["Status"] == "New" and details[0]["Notes (from your CSV)"] == "Sample row (made up)"
+    # Both files have the same businesses in the same order.
+    assert [row["Business Name"] for row in details] == [row["Business name"] for row in demo["tracker"]]
+
+
+def test_tracker_rows(demo):
+    rows = by_name(demo["tracker"], "Business name")
+    acme = rows["Acme Plumbing"]
+    assert acme["Contact name"] == "Mike" and acme["Contact role"] == "Owner"
+    assert acme["Email"] == "info@acmeplumbing.test"
+    assert acme["Where we found them"] == "https://acmeplumbing.test/contact/"
+    assert acme["Phone"] == "(713) 555-0101"
+    assert acme["What they do by hand now"] == (
+        "No online booking, no chat, phone and contact form only, advertises 24/7 service.")
+    assert acme["Problems we found"] == "No fake-email protection. Typo in SPF."
+    assert acme["Recommended package"] == "Email Fix" and acme["Fit score (1-5)"] == "5"
+    assert acme["Sample or proof link"] == "https://s4dcorp.com/?d=acmeplumbing.test&n=Mike"
+    assert acme["Email subject"] == "Quick question about your acmeplumbing.test email"
+    assert acme["Email body"].startswith("Hi Mike,\n\nRight now anyone can send an email that looks like it came")
+    notes = acme["Notes"].split("\n")
+    assert notes[0].startswith("Email Fix: High (100) - No fake-email protection (DMARC)")
+    assert notes[1].startswith("Never Miss a Job: High (100) - Advertises after-hours and emergency service")
+    assert notes[2] == ('Owner name: The about page says: "Hi, I\'m Mike Alvarez, owner of Acme Plumbing. '
+                        'I\'ve been fixing Houston pipes since 2004."')
+    # No owner's name: no &n= at all, and "Hi there,".
+    gulf = rows["Gulf Coast Electric"]
+    assert gulf["Sample or proof link"] == "https://s4dcorp.com/?d=gulfcoastelectric.test"
+    assert gulf["Recommended package"] == "Never Miss a Job" and gulf["Fit score (1-5)"] == "4"
+    assert gulf["Email body"].startswith("Hi there,\n\nI saw that Gulf Coast Electric offers 24-hour service.")
+    # Named as the founder, not the owner: a contact name but no role.
+    split = rows["Splitkey Pools"]
+    assert (split["Contact name"], split["Contact role"]) == ("Kevin", "")
+    # No domain of their own (Wix site, Gmail address): no proof link.
+    sparkle = rows["Sparkle Clean Houston"]
+    assert sparkle["Sample or proof link"] == "" and sparkle["Problems we found"] == ""
+    # The domain doesn't exist: no proof link either.
+    assert rows["Ghost Garage Doors"]["Sample or proof link"] == ""
+    assert rows["Closed Door Roofing"]["Problems we found"] == "None found."
+
+
+def test_demo_details(demo):
+    rows = by_name(demo["details"])
     acme = rows["Acme Plumbing"]
     assert (acme["Email Fix Fit"], acme["Email Fix Score"], acme["Never Miss Fit"]) == ("High", "100", "High")
     assert (acme["Owner First Name"], acme["Public Email"], acme["Greeting"]) == (
@@ -101,7 +165,7 @@ def fixture_text_for(website_cell):
 
 
 def test_emails_and_owner_names_are_only_ever_copied_from_their_own_site(demo):
-    rows = demo[1]
+    rows = demo["details"]
     found = 0
     for row in rows:
         shown = fixture_text_for(row["Website"]) if row["Website"] else ""
@@ -115,8 +179,9 @@ def test_emails_and_owner_names_are_only_ever_copied_from_their_own_site(demo):
 
 
 def test_opening_lines_follow_the_rules(demo):
-    for row in demo[1]:
-        lines = [row[title] for title in ("First Line", "Email Fix Line", "Never Miss Line", "Subject Line")]
+    for row in demo["details"]:
+        lines = [row[title] for title in ("First Line", "Email Fix Line", "Never Miss Line", "Subject Line",
+                                          "Email Body")]
         text = " ".join(lines).lower()
         assert "dkim" not in text and "signature" not in text
         assert "spam" not in row["Subject Line"].lower()
@@ -129,7 +194,7 @@ def test_opening_lines_follow_the_rules(demo):
 def test_limit_and_from_row(tmp_path, capsys):
     out = tmp_path / "part.csv"
     assert cli.main(["--demo", "--from-row", "5", "--limit", "2", "-o", str(out)]) == 0
-    assert [row["Business Name"] for row in read_rows(out)] == ["Closed Door Roofing", "Picky Pest Control"]
+    assert [row["Business name"] for row in read_rows(out)] == ["Closed Door Roofing", "Picky Pest Control"]
     printed = capsys.readouterr().out
     assert "Checking 2 businesses: rows 5 to 6." in printed
     summary = (tmp_path / "part-summary.txt").read_text(encoding="utf-8")
@@ -147,7 +212,8 @@ def test_ctrl_c_keeps_the_finished_rows(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(cli, "check_all", stopped_after_one)
     out = tmp_path / "out.csv"
     assert cli.main(["--demo", "-o", str(out)]) == 130
-    assert [row["Business Name"] for row in read_rows(out)] == ["Acme Plumbing"]
+    assert [row["Business name"] for row in read_rows(out)] == ["Acme Plumbing"]
+    assert [row["Business Name"] for row in read_rows(tmp_path / "out-details.csv")] == ["Acme Plumbing"]
     summary = (tmp_path / "out-summary.txt").read_text(encoding="utf-8")
     assert "The run was stopped early" in summary
     assert "rows from 3 on were not checked" in summary and "--from-row 3." in summary
@@ -195,6 +261,7 @@ def test_settings_copy_a_column_this_csv_lacks(tmp_path):
     out = tmp_path / "out.csv"
     assert cli.main(["--demo", "--limit", "1", "--config", str(settings), "-o", str(out)]) == 0
     assert read_rows(out)[0]["Owner"] == ""
+    assert list(read_rows(out)[0]) == ["Business Name", "Owner"]  # no extra columns in the tracker file
     summary = (tmp_path / "out-summary.txt").read_text(encoding="utf-8")
     assert 'Your settings copy the column "Owner", but this CSV has no such column, so it is blank.' in summary
 
@@ -222,23 +289,27 @@ def test_version(capsys):
 
 def test_results_go_next_to_your_csv_with_the_date_and_time(tmp_path):
     mine = tmp_path / "tracker.csv"
-    csv_path, summary_path = cli.output_paths(mine, None, "20261205-1403")
-    assert (csv_path.name, summary_path.name) == ("tracker-leads-20261205-1403.csv", "tracker-summary-20261205-1403.txt")
-    assert csv_path.parent == tmp_path
+    paths = cli.output_paths(mine, None, "20261205-1403")
+    assert [path.name for path in paths] == [
+        "tracker-leads-20261205-1403.csv", "tracker-details-20261205-1403.csv", "tracker-summary-20261205-1403.txt"]
+    assert all(path.parent == tmp_path for path in paths)
     # A second run in the same minute doesn't replace the first one's results.
-    csv_path.write_text("x")
-    summary_path.write_text("x")
+    for path in paths:
+        path.write_text("x")
     again = cli.output_paths(mine, None, "20261205-1403")
-    assert (again[0].name, again[1].name) == ("tracker-leads-20261205-1403-2.csv", "tracker-summary-20261205-1403-2.txt")
+    assert [path.name for path in again] == [
+        "tracker-leads-20261205-1403-2.csv", "tracker-details-20261205-1403-2.csv",
+        "tracker-summary-20261205-1403-2.txt"]
 
 
 def test_results_name_you_choose(tmp_path):
-    csv_path, summary_path = cli.output_paths(Path("tracker.csv"), str(tmp_path / "december"), "20261205-1403")
-    assert (csv_path.name, summary_path.name) == ("december.csv", "december-summary.txt")
+    paths = cli.output_paths(Path("tracker.csv"), str(tmp_path / "december"), "20261205-1403")
+    assert [path.name for path in paths] == ["december.csv", "december-details.csv", "december-summary.txt"]
     folder = tmp_path / "results"
     folder.mkdir()
-    csv_path, _ = cli.output_paths(Path("tracker.csv"), str(folder), "20261205-1403")
+    csv_path, details_path, _ = cli.output_paths(Path("tracker.csv"), str(folder), "20261205-1403")
     assert csv_path == folder / "tracker-leads-20261205-1403.csv"
+    assert details_path == folder / "tracker-details-20261205-1403.csv"
 
 
 # ------------------------------------------------------------ the real tools (built, not used)
