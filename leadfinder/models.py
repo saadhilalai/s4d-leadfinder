@@ -206,6 +206,7 @@ class WebsiteCheck:
     emergency_service: Signal = field(default_factory=Signal)
     reviews_link: Signal = field(default_factory=Signal)
     public_email: str = ""
+    public_email_url: str = ""  # the page it was published on
     other_emails: List[str] = field(default_factory=list)
     owner_first_name: str = ""
     owner_evidence: str = ""

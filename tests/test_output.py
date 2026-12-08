@@ -144,6 +144,12 @@ def test_input_column_missing_from_this_csv_is_blank():
     assert plan.row(make_lead()) == [""]
 
 
+def test_blank_and_fixed_text_columns():
+    plan = plan_columns([("Lead ID", ""), ("Status", "text: New"), ("Formula", "text: =1+1")])
+    assert plan.titles == ["Lead ID", "Status", "Formula"]
+    assert plan.row(make_lead()) == ["", "New", "'=1+1"]  # text that could run as a formula is made safe
+
+
 def test_csv_file_is_written_row_by_row_with_a_byte_order_mark(tmp_path):
     path = tmp_path / "leads.csv"
     plan = plan_columns([("Business Name", "name"), ("First Line", "first_line"), ("Score", "email_fix_score")])

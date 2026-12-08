@@ -111,7 +111,8 @@ def emails_in_text(text: str) -> List[str]:
 class EmailFinding:
     best: str = ""
     others: List[str] = field(default_factory=list)
-    where: str = ""  # page the best address was found on
+    where: str = ""  # page the best address was found on, in words ("the contact page")
+    url: str = ""  # web address of that page
     notes: List[str] = field(default_factory=list)
 
 
@@ -150,7 +151,7 @@ def find_public_emails(pages: Sequence[Page], site_domain: str = "") -> EmailFin
 
     ordered = sorted(seen, key=rank)  # stable: page order within each group
     best, best_page = ordered[0]
-    finding = EmailFinding(best=best, others=[a for a, _ in ordered[1:]], where=where(best_page))
+    finding = EmailFinding(best=best, others=[a for a, _ in ordered[1:]], where=where(best_page), url=best_page.url)
     if own and rank(ordered[0])[0] == 2:
         finding.notes.append("The email address published on the site (%s) is not on their website's domain." % best)
     return finding

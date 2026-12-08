@@ -253,6 +253,7 @@ def check_website(business: Business, fetcher: PoliteFetcher, read_about_page: b
     own_domain = registrable_domain(final_host) if final_kind.kind == "own" and not is_ip_address(final_host) else ""
     emails = find_public_emails(text_pages, own_domain)
     result.public_email = emails.best
+    result.public_email_url = emails.url if emails.best else ""
     result.other_emails = emails.others
     result.notes.extend(emails.notes)
 

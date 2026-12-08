@@ -17,9 +17,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Dict, Iterable, List, Optional, Sequence, Tuple, Union
 
+from . import tracker
 from .models import Lead, Signal
 
 INPUT_PREFIX = "input:"
+TEXT_PREFIX = "text:"
 FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
 
 
@@ -400,6 +402,66 @@ def _dkim(lead: Lead) -> object:
 
 
 # --------------------------------------------------------------------------
+# For your tracker
+# --------------------------------------------------------------------------
+
+TRACKER = "For your tracker"
+
+
+@_field("contact_role", TRACKER, '"Owner" when the sentence that names them says they are the owner, else blank.')
+def _contact_role(lead: Lead) -> object:
+    return tracker.contact_role(lead.website)
+
+
+@_field("email_found_on", TRACKER, "The web address of the page the published email address was found on.")
+def _email_found_on(lead: Lead) -> object:
+    return lead.website.public_email_url if lead.website.public_email else ""
+
+
+@_field("by_hand_note", TRACKER,
+        'How customers reach them now, from the website, e.g. "No online booking, no chat, phone and contact form only."')
+def _by_hand_note(lead: Lead) -> object:
+    return tracker.by_hand_note(lead.website)
+
+
+@_field("problems_found", TRACKER,
+        'The email check results in plain words, e.g. "No fake-email protection. Typo in SPF." (never DKIM).')
+def _problems_found(lead: Lead) -> object:
+    return tracker.problems_found(lead.email)
+
+
+@_field("recommended_package", TRACKER,
+        '"Email Fix" or "Never Miss a Job", whichever fit score is higher (Email Fix when tied).')
+def _recommended_package(lead: Lead) -> object:
+    return tracker.recommended_package(lead.email_fix, lead.never_miss)
+
+
+@_field("fit_score_1_to_5", TRACKER,
+        "The higher of the two scores on a 1-5 scale: 85+ = 5, 70-84 = 4, 45-69 = 3, 20-44 = 2, under 20 = 1, "
+        "blank when both are Unknown.")
+def _fit_score_1_to_5(lead: Lead) -> object:
+    return tracker.fit_score_1_to_5(lead.email_fix, lead.never_miss)
+
+
+@_field("proof_link", TRACKER,
+        "https://s4dcorp.com/?d=DOMAIN&n=FIRSTNAME, without &n= when the owner's first name isn't known; "
+        "blank when they have no domain of their own.")
+def _proof_link(lead: Lead) -> object:
+    return tracker.proof_link(lead)
+
+
+@_field("email_body", TRACKER, "The greeting and the first line, ready for you to finish the email.")
+def _email_body(lead: Lead) -> object:
+    return tracker.email_body(lead)
+
+
+@_field("fit_notes", TRACKER,
+        "Both fit scores with their reasons, and the sentence the owner's name came from (one per line).")
+def _fit_notes(lead: Lead) -> object:
+    return tracker.tracker_notes(lead)
+
+
+# --------------------------------------------------------------------------
 # Other
 # --------------------------------------------------------------------------
 
@@ -455,6 +517,16 @@ def normalize_field_name(name: str) -> str:
     return "_".join(stripped.lower().replace("-", " ").split())
 
 
+def text_of(name: str) -> Optional[str]:
+    """'text: New' -> 'New'; '' (a blank column) -> ''; None for a normal field."""
+    stripped = name.strip()
+    if not stripped:
+        return ""
+    if stripped.lower().startswith(TEXT_PREFIX):
+        return stripped[len(TEXT_PREFIX):].strip()
+    return None
+
+
 def input_column_of(name: str) -> Optional[str]:
     """'input: Status' -> 'Status' (None for a normal field)."""
     if name.strip().lower().startswith(INPUT_PREFIX):
@@ -481,6 +553,11 @@ def _field_getter(name: str) -> Callable[[Lead], str]:
     return lambda lead: field_value(name, lead)
 
 
+def _text_getter(text: str) -> Callable[[Lead], str]:
+    text = safe_cell(text)
+    return lambda lead: text
+
+
 def plan_columns(
     columns: Sequence[Tuple[str, str]],
     input_headers: Sequence[str] = (),
@@ -490,7 +567,8 @@ def plan_columns(
     """Work out the columns from the settings.
 
     columns: (title, field) pairs; a field "input: Status" copies that
-    input column. With keep_other_input_columns, every input column not
+    input column, "text: New" writes that text in every row and "" leaves
+    the column blank. With keep_other_input_columns, every input column not
     used yet (already_used: the columns read as name, website, niche and
     city) is added at the end, so nothing from the tracker is lost.
     """
@@ -499,9 +577,12 @@ def plan_columns(
     used = set(already_used)
     for title, name in columns:
         header = input_column_of(name)
+        text = text_of(name)
         if header is not None:
             used.add(header)
             getters.append(_input_getter(header))
+        elif text is not None:
+            getters.append(_text_getter(text))
         else:
             name = normalize_field_name(name)
             if name not in FIELDS:
@@ -560,9 +641,12 @@ def fields_markdown() -> str:
     lines = [
         "# Fields you can put in the results CSV",
         "",
-        "Each line of the `[columns]` part of `leadfinder.toml` puts one of these",
-        "fields in a column: `\"Column title\" = \"field\"`. You can also copy a",
-        "column of your input CSV as it is with `\"Status\" = \"input: Status\"`.",
+        "Each line of the `[columns]` part (your tracker CSV) or the `[details_columns]`",
+        "part (the full details CSV) of `leadfinder.toml` puts one of these fields in a",
+        "column: `\"Column title\" = \"field\"`. You can also copy a",
+        "column of your input CSV as it is with `\"Status\" = \"input: Status\"`, write the",
+        "same text in every row with `\"Status\" = \"text: New\"`, or leave a column",
+        "blank with `\"Lead ID\" = \"\"`.",
         "",
         "This list is made from the code (`./leadfinder.sh --list-fields` shows it too).",
     ]
