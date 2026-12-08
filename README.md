@@ -8,9 +8,10 @@ Finds the best leads for S4D's two offers among local service businesses:
   calls they can't take.
 
 You give it a CSV of businesses exported from your tracker. It checks each
-business's email settings and its own website, then writes a CSV with a fit
-score for each offer, the reason in plain words, and a personal first line
-for your email, plus a short summary of the whole list.
+business's email settings and its own website, then writes a CSV with the
+same 32 columns as your Google Sheet tracker (contact, problems found,
+recommended package, 1-5 fit score, sample link, subject and first line),
+a second CSV with the full details, and a short summary of the whole list.
 
 **It never sends any email**, and it only reads public information: each
 business's own website and the public DNS records of its domain.
@@ -93,11 +94,18 @@ friendly one.
 
 ## The results
 
-- **Results CSV**: one row per business, in the order of your list. The
-  columns, their order and their titles are set in
-  [`leadfinder.toml`](leadfinder.toml); every possible column is described in
-  [FIELDS.md](FIELDS.md). Your other columns (Status, Notes...) are copied to
-  the end. Saved row by row, so a stopped run keeps what it finished.
+- **Tracker CSV** (`...-leads-....csv`): one row per business, in the order
+  of your list, with exactly the columns of the Google Sheet tracker, in the
+  same order and with the same titles, ready to paste in. Columns the tool
+  can't fill are blank; Status is "New". See [RUN.md](RUN.md#3-reading-the-results)
+  for what goes in each one.
+- **Full details CSV** (`...-details-....csv`): everything else the tool
+  found and worked out, plus your other columns (Status, Notes...) at the
+  end, so nothing is lost.
+- Both files' columns, order and titles are set in
+  [`leadfinder.toml`](leadfinder.toml) (`[columns]` and `[details_columns]`);
+  every possible column is described in [FIELDS.md](FIELDS.md). Both are
+  saved row by row, so a stopped run keeps what it finished.
 - **Summary**: how many were checked, how many have no fake-email protection,
   a broken or missing SPF, and so on; the best leads for each offer; and the
   rows to look at by hand.
@@ -140,6 +148,7 @@ demo, and safety checks on the code itself: nothing can send email, and only
 | `website.py`, `html_page.py`, `signals.py`, `contacts.py`, `first_names.py` | What their website shows: signals, emails, owner name. |
 | `fit.py` | The two fit scores and their reasons. |
 | `outreach.py` | The first lines and subject lines, and the rules they must pass. |
-| `output.py`, `config.py`, `summary.py` | The results CSV, the settings file and the summary. |
+| `tracker.py` | The extra tracker columns: contact role, by-hand note, problems found, package, 1-5 score, sample link, notes. |
+| `output.py`, `config.py`, `summary.py` | The results CSVs, the settings file and the summary. |
 | `models.py` | What each check finds, as plain data. |
 | `fixtures.py` | Saved DNS answers and pages, for the tests and the demo. |

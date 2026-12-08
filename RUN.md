@@ -2,9 +2,12 @@
 
 You give it a CSV of businesses (name, website, niche, city). For each one it
 checks the email settings of their domain and reads a few pages of their own
-website. Then it writes a new CSV with a fit score for **Email Fix** and for
-**Never Miss a Job**, the reason in plain words, and a ready-made first line
-for your email.
+website. Then it writes a CSV with the **same columns as your Google Sheet
+tracker**, in the same order, ready to paste in: the contact details, the
+problems found, the package to offer (**Email Fix** or **Never Miss a
+Job**), a 1-5 fit score, a link to your sample page, and a ready-made subject
+and first line for your email. A second "full details" CSV keeps everything
+else it found.
 
 **It never sends any email.** It only reads public information: each
 business's own website (homepage, contact page and sometimes the about page)
@@ -45,10 +48,12 @@ summary:
 [ 1/16] Acme Plumbing - Email Fix: High, Never Miss a Job: High
 [ 2/16] Picky Pest Control - Email Fix: High, Never Miss a Job: High
 ...
-Saved the results to my-data/sample-businesses-leads-20261205-1403.csv
+Saved the results for your tracker to my-data/sample-businesses-leads-20261205-1403.csv
+Saved the full details to my-data/sample-businesses-details-20261205-1403.csv
+Saved this summary to my-data/sample-businesses-summary-20261205-1403.txt
 ```
 
-Open that file to see what the results look like. If you got this far,
+Open the first file to see what the results look like. If you got this far,
 everything works.
 
 
@@ -78,14 +83,28 @@ correctly:
 
 **5. Find the results** next to your CSV in `my-data`:
 
-- `tracker-leads-20261205-1403.csv`: one row per business, with the scores,
-  the reasons and the first lines.
+- `tracker-leads-20261205-1403.csv`: **for your tracker.** One row per
+  business, with exactly the 32 columns of your Google Sheet tracker, in the
+  same order and with the same titles (see section 3).
+- `tracker-details-20261205-1403.csv`: **the full details.** Everything the
+  tool found and worked out (each score and reason, each email check, each
+  website signal...), plus all the columns from your own CSV. Use it when you
+  want to know *why* a row says what it says.
 - `tracker-summary-20261205-1403.txt`: the short summary (the same one shown
   at the end of the run).
 
 The date and time are part of the name, so a new run never replaces an
-earlier one. To open the results in Google Sheets: **File > Import > Upload**,
-then choose **Insert new sheet(s)**.
+earlier one.
+
+**To add the rows to your Google Sheet tracker:**
+
+1. In Google Sheets, choose **File > Import > Upload**, pick the
+   `...-leads-....csv` file, and choose **Insert new sheet(s)**.
+2. In that new tab, click the row number **2**, then press Cmd+Shift+Down
+   to select every row below the titles. Press Cmd+C to copy.
+3. Go to your tracker tab, click the first empty cell in column A, and press
+   Cmd+V. The columns line up because they are the same, in the same order.
+4. Delete the import tab when you are done.
 
 ### What your CSV needs
 
@@ -95,7 +114,8 @@ then choose **Insert new sheet(s)**.
 - **Niche** and **city** columns are optional but help: the trade is used
   for the Never Miss a Job score, and both are used in the first lines.
 - Any other columns (Status, Notes, Phone...) are copied to the end of the
-  results, so nothing from your tracker is lost.
+  full details file, so nothing from your list is lost. (The file for your
+  tracker keeps exactly the tracker's columns.)
 - A website can be written any way: `joesplumbing.com`, `www.joesplumbing.com`
   or `https://joesplumbing.com/`.
 
@@ -112,8 +132,8 @@ businesses. Websites that are slow or down take longer: the tool waits up to
 
 ### Stopping and carrying on
 
-Press **Ctrl+C** to stop. The rows already finished are kept in the results
-file, and the summary says which row to carry on from, for example:
+Press **Ctrl+C** to stop. The rows already finished are kept in both
+results files, and the summary says which row to carry on from, for example:
 
 ```bash
 ./leadfinder.sh my-data/tracker.csv --from-row 39
@@ -124,26 +144,60 @@ Row numbers are the ones your spreadsheet shows (row 1 is the titles).
 
 ## 3. Reading the results
 
+### The file for your tracker
+
+The columns are exactly the ones in your Google Sheet tracker. Columns the
+tool can't fill are left blank for you.
+
+| # | Column | What the tool puts in it |
+|---|---|---|
+| 1 | Lead ID | Blank (you fill it in). |
+| 2 | Business name | From your CSV. |
+| 3 | Niche | From your CSV. |
+| 4 | City | From your CSV. |
+| 5 | Website | From your CSV. |
+| 6 | Contact name | The owner's first name, **only** if their own website clearly says it. Otherwise blank. |
+| 7 | Contact role | "Owner" only if the website says that person is the owner. Blank otherwise (for example, when the site only says "founded by"). |
+| 8 | Email | An address published on their own website. Never guessed or made up. |
+| 9 | Phone | The phone number shown on their website. |
+| 10 | Where we found them | The web address of the page the email was found on. |
+| 11 | Approx. team size | Blank. |
+| 12 | What they do by hand now | A short note from their website, e.g. "No online booking, no chat, phone and contact form only." |
+| 13 | Problems we found | The email check results in plain words, e.g. "No fake-email protection. Typo in SPF." "None found." when the email setup looks fine. |
+| 14 | Recommended package | "Email Fix" or "Never Miss a Job": whichever fit score is higher. Email Fix when they are equal. |
+| 15 | Sample or proof link | `https://s4dcorp.com/?d=DOMAIN&n=FIRSTNAME` when we have a real first name, otherwise `https://s4dcorp.com/?d=DOMAIN`. Blank when they have no web address of their own (for example, only a Facebook page) or their domain doesn't exist. |
+| 16 | Email subject | A subject line for your email. |
+| 17 | Email body | The greeting and the first line. You write the rest. |
+| 18 | Fit score (1-5) | The higher of the two fit scores: 85 or more = 5, 70-84 = 4, 45-69 = 3, 20-44 = 2, under 20 = 1. Blank when neither could be worked out. |
+| 19-20 | Vetted by, Vetted date | Blank. |
+| 21 | Status | "New". |
+| 22-29 | Date sent, Follow-up 1 date, Follow-up 2 date, Reply date, Reply summary, Next step, Setup value $, Monthly value $ | Blank. |
+| 30 | Notes | Both fit scores with the reasons in plain words, and the exact sentence from their website that the owner's name came from (so you can check it). |
+| 31-32 | Follow-up 1 (day 3), Follow-up 2 (day 7) | Blank. |
+
+### The full details file
+
+This has everything else, including:
+
 | Column | What it means |
 |---|---|
-| Email Fix Fit / Score / Reason | How good a lead this is for the Email Fix, and why. |
+| Email Fix Fit / Score / Reason | How good a lead this is for the Email Fix (0-100), and why. |
 | Never Miss Fit / Score / Reason | The same for Never Miss a Job. |
-| Lead With | Which offer to open with (the better fit). |
-| Greeting | "Hi Mike," when the owner's name is known, otherwise "Hi there,". |
-| First Line | The opening line for your email, for the offer in Lead With. |
-| Subject Line | A subject to go with it. |
+| Lead With | Which offer the first line is written for. |
+| Greeting, First Line | The two parts of the Email body. |
 | Email Fix Line, Never Miss Line | The opening line for each offer, if you want the other one. |
-| Owner First Name | Only when their own website clearly says who the owner is. |
-| Owner Name Source | The exact sentence the name came from, so you can check it. |
-| Public Email | An address published on their own website. Never guessed. |
+| Owner Name Source | The exact sentence the owner's name came from. |
+| Other Emails | Any other addresses published on their website. |
 | Fake-Email Protection (DMARC) | None, Watching only, Partly on, or On. |
 | Approved Senders (SPF) | OK, Missing or Broken. SPF Problem says what is wrong, in plain words. |
 | Email Signature (DKIM) | Found or Not confirmed. Not confirmed is **not** a problem: it is never held against a lead. |
 | Website Status | Read, or why it wasn't (no website, robots.txt said no, couldn't reach...). |
+| Online Booking, Chat Widget, 24/7 or After-Hours... | Each thing seen on their website, with the words that showed it. |
 | Notes | Anything worth knowing about that row. |
+| (your own columns) | Every other column from your CSV, at the end. |
 
-**Fit labels:** High is 70 to 100, Medium 45 to 69, Low 20 to 44, Not a fit
-below 20. Unknown means it couldn't be checked (for example, the domain
+**Fit labels** (in the Notes and the full details): High is 70 to 100,
+Medium 45 to 69, Low 20 to 44, Not a fit below 20. Unknown means it couldn't be checked (for example, the domain
 doesn't exist, or only a Yelp link was listed).
 
 **What makes a good Email Fix lead:** no fake-email protection (the biggest
@@ -173,20 +227,28 @@ All the settings are in **`leadfinder.toml`** in the tool's folder. Open it
 with TextEdit (right-click the file > **Open With** > **TextEdit**). Every
 setting has a short note above it.
 
-**The columns of the results** are listed under `[columns]`, one per line, in
-order:
+**The columns of the file for your tracker** are listed under `[columns]`,
+one per line, in order. They are already set to match your Google Sheet
+tracker, so you only need to change them if you change the tracker:
 
 ```toml
-"Business Name" = "name"
-"Email Fix Fit" = "email_fix_fit"
-"First Line" = "first_line"
+"Lead ID"         = ""
+"Business name"   = "name"
+"Status"          = "text: New"
 ```
+
+**The columns of the full details file** are listed the same way under
+`[details_columns]`.
 
 - To **move** a column, move its line up or down.
 - To **rename** a column, change the title on the left.
 - To **leave a column out**, delete its line.
+- To **keep a column but leave it blank**, write `""` on the right, like
+  "Lead ID" above.
+- To **write the same text in every row**, write `text:` and the text, like
+  "Status" above.
 - To **copy a column from your own CSV**, write `input:` and its title, for
-  example `"Status" = "input: Status"`.
+  example `"Rep" = "input: Rep"`.
 
 Everything that can go in a column is listed in `FIELDS.md` (or run
 `./leadfinder.sh --list-fields`). Save the file and run the tool again; if
@@ -229,7 +291,8 @@ something in it is wrong, the tool says what before it checks anything.
 ./leadfinder.sh my-data/tracker.csv              check every business
 ./leadfinder.sh my-data/tracker.csv --limit 5    only the first 5
 ./leadfinder.sh my-data/tracker.csv --from-row 39   start at row 39
-./leadfinder.sh my-data/tracker.csv -o my-data/december.csv   choose the results file name
+./leadfinder.sh my-data/tracker.csv -o my-data/december.csv   name the results december.csv
+                                                 (plus december-details.csv and december-summary.txt)
 ./leadfinder.sh --demo                           try it on the made-up list, offline
 ./leadfinder.sh --list-fields                    everything that can go in a column
 ./leadfinder.sh --help                           this list
